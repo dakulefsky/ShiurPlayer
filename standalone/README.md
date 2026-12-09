@@ -1,14 +1,14 @@
-# Shiur Player 0.9.23
+# Shiur Player desktop guide
 
-An English-only local Windows x64 desktop player with a light interface, rounded controls, violet accents and a dedicated Now Playing panel. The complete portable ZIP includes Python, Tk, VLC and the optional offline speech-enhancement runtime/model; users install none separately. No Otzaria, pairing code, browser or cloud audio service.
+A local Windows x64 desktop player with a recording library, playback dock, and mini player. New profiles open in Hebrew. English is available in Settings. The complete portable ZIP includes Python, Tk, VLC and the optional offline speech-enhancement runtime/model; users install none separately. No Otzaria, pairing code, browser or cloud audio service.
 
-Close the old player and run **shiur-player-setup-0.9.23.exe** once. Setup installs per user under `%LOCALAPPDATA%\Programs\ShiurPlayer` and creates desktop/Start menu shortcuts, without elevation, PowerShell, browser UI or separate runtime installation. Open the installed shortcut on future days.
+Close the old player and run [**shiur-player-setup-0.9.27.exe**](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.27/shiur-player-setup-0.9.27.exe) once. Setup installs per user under `%LOCALAPPDATA%\Programs\ShiurPlayer` and creates desktop/Start menu shortcuts, without elevation, PowerShell, browser UI or separate runtime installation. Open the installed shortcut on future days.
 
 New audio files are detected automatically in the selected folder after copying finishes; use **Refresh** for an immediate manual rescan.
 
-Click **Check for updates** in the app for subsequent releases. Checks run only when requested. The app fetches a small release JSON from this repository, validates its version/URL/size/SHA-256, downloads the installer in a worker thread, saves playback state and starts setup. Setup waits for the old player process to exit before selecting and starting the new version. Program files use separate version directories and an atomic `active.json` pointer, leaving the previous version selected if extraction/activation fails. User data and audio recordings are outside the installation tree. Previous program versions are retained; old portable copies are not removed.
+Click **Check for updates** in the app for subsequent releases. Checks run only when requested. The app fetches a small release JSON from the ShiurListener update channel, validates its version/URL/size/SHA-256, downloads the installer in a worker thread, saves playback state and starts setup. Setup waits for the old player process to exit before selecting and starting the new version. Program files use separate version directories and an atomic `active.json` pointer, leaving the previous version selected if extraction/activation fails. User data and audio recordings are outside the installation tree. Previous program versions are retained; old portable copies are not removed.
 
-Update downloads are restricted to this repository's versioned raw GitHub installer URLs. TLS and SHA-256 detect transport/content mismatch; this is not code signing. A portable ZIP remains available, with the same in-app update button. Updating a portable copy installs the stable shortcut-based version with the existing standalone profile.
+Update downloads are restricted to ShiurListener's versioned raw GitHub installer URLs. TLS and SHA-256 detect transport/content mismatch; this is not code signing. A portable ZIP remains available, with the same in-app update button. Updating a portable copy installs the stable shortcut-based version with the existing standalone profile.
 
 Settings include a tone-shaping equalizer and optional offline speech enhancement with adjustable gentle-to-strong suppression. The enhancement processes one shiur at a time on the computer, stores a separate cached copy, and never overwrites the original. Use **Use original audio** to switch back. Noise reduction and competing-voice suppression vary with the recording; this is not guaranteed vocal/music source separation.
 
@@ -20,7 +20,7 @@ Create and name collections yourself. Select a recording, click **Add to collect
 
 See [the instructions](READ%20ME%20FIRST.txt) for keyboard shortcuts. State stays at `%LOCALAPPDATA%\ShiurPlayerStandalone\state.json`; earlier Inside/Sidekick profiles remain separate.
 
-![Actual desktop-toolkit preview on Linux](../previews/shiur-player-modern-development.png)
+![Actual desktop-toolkit preview on Linux](https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/previews/shiur-player-modern-development.png)
 
 ## New in 0.8.0
 
@@ -36,27 +36,16 @@ Controller and actual Tk window tests verify three separate positions, switching
 
 The app has no browser control or URL-opening action. Its bundled interpreter is general purpose; this is not an OS-level browser lockdown.
 
-## Build
+## Build a Windows candidate
 
-```sh
-DISPLAY=:99 python -m unittest discover -s standalone/tests -p 'test_*.py'
-python standalone/tests/test_real_vlc.py
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -H windowsgui' -o 'standalone/build/Shiur Player.exe' standalone/build/launcher.go
-python standalone/build/package.py --base downloads/sidekick-windows-x64-1.1.0.zip --tk /path/to/extracted/tcltk
+Run on Windows x64 with Python 3.13 and Go 1.24.
+
+```powershell
+python standalone/tests/run_suite.py
+python standalone/build/release.py build
 ```
 
-Window tests need a desktop display; real decoder tests need VLC and ffmpeg. Tk payload comes from the official Python 3.13.17 amd64 `tcltk.msi`, SHA256 `ae3e5f9dd998b36d14655cd3444d0af906c1849c60aee40994eeb1e460a3cabf`, extracted with msiextract. Ship `_tkinter.pyd` and its DLL dependencies, the tkinter package and Tcl/Tk script libraries, excluding IDLE, demos and tests. Source URLs and license notices are bundled.
-
-## Installer build
-
-Set the release in `app/version.py`, build the portable payload with `build/package.py`, then run:
-
-```sh
-python standalone/build/build_installer.py --go /path/to/go
-GO111MODULE=off go test ./standalone/build/installer
-```
-
-The builder cross-compiles the stable installed launcher and self-contained setup as Windows GUI x64 binaries, embeds the full ZIP, and writes `downloads/standalone-latest.json` with size and SHA-256. Publish the new setup and channel JSON together. No store credentials or automatic publishing are involved. The installer core tests actual extraction, sequential version activation, path rejection and preservation of the separate state file. Network tests reject changed checksums, foreign origins and downgrade offers. Native Windows setup/shortcut/repair validation is recorded in the linked whole-app review.
+The build downloads and verifies the pinned runtime, builds the portable ZIP and Windows setup, and writes checksums to `standalone/build/release-metadata.json`. Setup is written to `downloads/`. This produces an unsigned candidate for testing. The release channel in ShiurListener continues to serve existing installs.
 
 ## 0.8.0 corrections
 
@@ -85,7 +74,7 @@ The floating panel now removes the native Windows caption and frame, uses a ligh
 
 The library, sidebar, search field, playback dock, queue, settings, listening tools and text-entry dialogs now share the mini-player’s violet accent and soft neutral palette. Library, search and playback areas use rounded surfaces; settings use keyboard-operable switches. Text-entry dialogs use matching controls and preserve cancellation/number validation. Existing playback, saved positions, individual recording speeds, backups and keyboard shortcuts remain in place. The main app retains standard OS window controls for minimizing, maximizing and resizing; the floating player remains frameless.
 
-Screenshots of the running development UI with demonstration library data: [main window](../previews/shiur-player-modern-development.png), [settings](../previews/shiur-player-modern-settings.png), [listening tools](../previews/shiur-player-modern-tools.png), [queue](../previews/shiur-player-modern-queue.png). These were captured on a Linux virtual display with Tk 8.6; they are not Windows screenshots. This refresh is included in the 0.9.4 installer.
+Screenshots of the running development UI with demonstration library data: [main window](https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/previews/shiur-player-modern-development.png), [settings](https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/previews/shiur-player-modern-settings.png), [listening tools](https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/previews/shiur-player-modern-tools.png), [queue](https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/previews/shiur-player-modern-queue.png). These were captured on a Linux virtual display with Tk 8.6; they are not Windows screenshots. This refresh is included in the 0.9.4 installer.
 
 ## 0.9.1 taskbar identity
 
@@ -105,7 +94,7 @@ Corrects WM_NCHITTEST: clickable control rectangles return HTCLIENT before resiz
 
 Reviewed playback, recovery, state persistence, library actions, bookmarks, backups, the two interfaces, shortcuts, updating, launchers and installation. Corrected failure/retry paths, premature unmuting, stale reset seeks, loading/checkpoint races, missing-folder Refresh, invalid saved-state handling, duplicate collection names, hidden-row actions, stale bookmark windows, rename failure/aliases, update caching and same-version repair. Startup now holds a Windows instance guard to protect the shared profile from repeated launches. Native Windows tests also reproduced and corrected lost visibility on mini-player mode changes; screen-edge hover keeps play/pause anchored.
 
-See [the detailed review and verification record](../docs/STANDALONE_REVIEW_0.9.4.md). CI runs the source tests on Linux and Windows, actual Win32 injected mouse controls, and real Windows VLC/Tk interaction using a dummy output. A manual candidate-install workflow validates the packaged EXE before the public update channel is advanced. No test-only dependencies are added to the shipped application.
+See [the detailed review and verification record](https://github.com/dakulefsky/ShiurListener/blob/main/docs/STANDALONE_REVIEW_0.9.4.md). CI runs the source tests on Linux and Windows, actual Win32 injected mouse controls, and real Windows VLC/Tk interaction using a dummy output. A manual candidate-install workflow validates the packaged EXE before the public update channel is advanced. No test-only dependencies are added to the shipped application.
 
 
 ## 0.9.5 player visibility
