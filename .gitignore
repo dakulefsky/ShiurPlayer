@@ -4,3 +4,8 @@ standalone/app/runtime/
 standalone/test-results/
 standalone/build/*.exe
 standalone/*.zip
+standalone/build/*.zip
+standalone/build/release-metadata.json
+standalone/build/installer/*.zip
+standalone/build/installer/*.exe
+downloads/
