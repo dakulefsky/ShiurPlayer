@@ -17,3 +17,5 @@ New profiles open in Hebrew. To use English, open **הגדרות וגיבוי �
 [Build and support guide](standalone/README.md) · [Keyboard shortcuts](standalone/READ%20ME%20FIRST.txt)
 
 Development lives here. The existing installer and in-app update feed continue to use [ShiurListener](https://github.com/dakulefsky/ShiurListener), where the Otzaria plugin and Sidekick companion are documented.
+
+To publish a new version, update `standalone/app/version.py` and `standalone/RELEASE-NOTES.md`, then run the [ShiurListener release workflow](https://github.com/dakulefsky/ShiurListener/actions/workflows/release-standalone.yml) with the verified ShiurPlayer main commit SHA. The workflow stages and tests the installer before updating the public feed.
