@@ -1,5 +1,4 @@
-"""Build, stage and publish a standalone release using the verified prior runtime."""
-# Release 0.9.14: scrollable settings, selected-track enhancement, and safe staging rebases.
+"""Build an unsigned standalone candidate from the verified prior runtime."""
 import argparse,array,hashlib,json,math,os,pathlib,re,runpy,shutil,subprocess,sys,tempfile,time,urllib.request,wave,zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REPO=ROOT.parent
@@ -95,7 +94,6 @@ def download_vlc_callback_assets():
   assets={target:archive.read(source) for target,source in files.items()}
  print('Verified official VLC 3.0.24 core, audio-memory, and offline-transcode plugins.',flush=True)
  return assets
-def git(*args):subprocess.run(['git',*args],cwd=REPO,check=True)
 def build():
  if not re.fullmatch(r'\d+\.\d+\.\d+',VERSION):raise ValueError('Invalid version')
  if (REPO/'downloads'/f'shiur-player-setup-{VERSION}.exe').exists():raise ValueError('Version already published')
@@ -140,57 +138,10 @@ def build():
   for name in ('runtime/python/pythonw.exe','runtime/python/_tkinter.pyd','runtime/tcl/tk8.6/tk.tcl','runtime/vlc/libvlc.dll','runtime/speech/weya_nc.dll','runtime/speech/advanced_dfnet16k_model_best_onnx.tar.gz','runtime/speech/LICENSE','runtime/speech/DATASETS.md'):
    assert bundle.read(prefix+name)
  subprocess.run([os.sys.executable,str(ROOT/'build/build_installer.py')],check=True)
- # Keep the public channel unchanged until the actual candidate passes installation.
- metadata=json.loads((REPO/'downloads/standalone-latest.json').read_text(encoding='utf-8'))
- (ROOT/'build/release-metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
- git('restore','downloads/standalone-latest.json')
  print('Verified source bytes and preserved runtime; candidate built.',flush=True)
-def stage():
- qa=REPO/'downloads/qa';qa.mkdir(parents=True,exist_ok=True)
- setup=f'shiur-player-setup-{VERSION}.exe'
- shutil.copy2(REPO/'downloads'/setup,qa/setup)
- shutil.copy2(ROOT/'build/release-metadata.json',qa/setup.replace('.exe','.json'))
- git('add','--sparse','-f',f'downloads/qa/{setup}',f'downloads/qa/{setup.replace(".exe",".json")}')
- git('commit','-m',f'Stage standalone {VERSION} installer for native Windows verification')
- # Building the candidate leaves local generated files; stash them while rebasing
- # the staging commit, then restore them for the install and publish steps.
- before=subprocess.run(['git','rev-parse','-q','--verify','refs/stash'],cwd=REPO,text=True,capture_output=True).stdout.strip()
- git('stash','push','--include-untracked','-m','Preserve standalone release candidate outputs')
- after=subprocess.run(['git','rev-parse','-q','--verify','refs/stash'],cwd=REPO,text=True,capture_output=True).stdout.strip()
- git('fetch','origin','main')
- git('rebase','origin/main')
- if after and after!=before:git('stash','pop')
- git('push','origin','HEAD:main')
-def publish():
- metadata=json.loads((ROOT/'build/release-metadata.json').read_text(encoding='utf-8'))
- setup=REPO/'downloads'/f'shiur-player-setup-{VERSION}.exe'
- assert digest(setup)==metadata['sha256'] and setup.stat().st_size==metadata['size']
- portable=REPO/'downloads'/f'shiur-player-windows-x64-{VERSION}.zip'
- shutil.copy2(ROOT/portable.name,portable)
- source=REPO/'downloads'/f'shiur-player-standalone-source-{VERSION}.zip'
- with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED) as archive:
-  for path in sorted(ROOT.rglob('*')):
-   if not path.is_file():continue
-   relative=path.relative_to(ROOT)
-   if '__pycache__' in relative.parts or path.suffix in ('.zip','.exe','.pyc') or relative.name=='release-metadata.json':continue
-   archive.write(path,'standalone/'+relative.as_posix())
-  archive.write(REPO/'.github/workflows/release-standalone.yml','.github/workflows/release-standalone.yml')
- sums=REPO/'downloads/SHA256SUMS.txt'
- text=sums.read_text(encoding='utf-8').rstrip()+'\n'
- for path in (setup,portable,source):
-  text+=f'{digest(path)}  {path.name}\n'
- sums.write_text(text,encoding='utf-8')
- (REPO/'downloads/standalone-latest.json').write_text(json.dumps(metadata,indent=2)+'\n')
- readme=REPO/'downloads/README.md'
- text=readme.read_text(encoding='utf-8')
- notes=(ROOT/'RELEASE-NOTES.md').read_text(encoding='utf-8').strip()
- text=re.sub(r'## Current standalone:.*?(?=\n## )',f'## Current standalone: {VERSION}\n\n[Download setup](shiur-player-setup-{VERSION}.exe) or choose **Check for updates** in the app. {notes} Existing listening positions are preserved. Windows and Linux desktop checks and the actual packaged Windows installer pass.\n',text,count=1,flags=re.S)
- readme.write_text(text,encoding='utf-8')
- paths=[f'downloads/{path.name}' for path in (setup,portable,source)]+['downloads/SHA256SUMS.txt','downloads/standalone-latest.json','downloads/README.md']
- git('add','--sparse','-f',*paths)
- git('commit','-m',f'Release Shiur Player {VERSION} after native installer verification')
- git('push','origin','HEAD:main')
- print(f'Published standalone {VERSION}: {metadata}',flush=True)
+
 if __name__=='__main__':
- parser=argparse.ArgumentParser();parser.add_argument('step',choices=['build','stage','publish'])
- globals()[parser.parse_args().step]()
+ parser=argparse.ArgumentParser()
+ parser.add_argument('step',choices=['build'])
+ parser.parse_args()
+ build()
