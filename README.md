@@ -2,7 +2,7 @@
 
 A standalone Windows desktop app for listening to shiurim. Play local audio, save your place in each recording, organize collections, and use offline speech enhancement.
 
-**[Download the Windows installer](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.27/shiur-player-setup-0.9.27.exe)** · [Release notes and portable ZIP](https://github.com/dakulefsky/ShiurListener/releases/tag/standalone-v0.9.27)
+**[Download the Windows installer](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.28/shiur-player-setup-0.9.28.exe)** · [Release notes and portable ZIP](https://github.com/dakulefsky/ShiurListener/releases/tag/standalone-v0.9.28)
 
 New profiles open in Hebrew. To use English, open **הגדרות וגיבוי → שפה → English**, then reopen the app.
 
