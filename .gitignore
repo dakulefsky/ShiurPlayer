@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+standalone/app/runtime/
+standalone/test-results/
+standalone/build/*.exe
+standalone/*.zip
