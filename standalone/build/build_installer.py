@@ -9,6 +9,7 @@ def main():
  common=[args.go,'build','-trimpath']
  subprocess.run(common+['-ldflags=-s -w -H windowsgui','-o',str(directory/'installed-launcher.exe'),str(ROOT/'build/installed_launcher.go')],env=env,check=True)
  output=ROOT.parent/'downloads'/f'shiur-player-setup-{VERSION}.exe'
+ output.parent.mkdir(parents=True,exist_ok=True)
  subprocess.run(common+[f'-ldflags=-s -w -H windowsgui -X main.releaseVersion={VERSION}','-o',str(output),'./standalone/build/installer'],cwd=ROOT.parent,env=env,check=True)
  data=output.read_bytes();pe=struct.unpack_from('<I',data,0x3c)[0]
  assert data[:2]==b'MZ' and data[pe:pe+4]==b'PE\0\0' and struct.unpack_from('<H',data,pe+4)[0]==0x8664
@@ -16,6 +17,6 @@ def main():
  assert (directory/'payload.zip').read_bytes() in data
  assert (directory/'installed-launcher.exe').read_bytes() in data
  release={'version':VERSION,'url':f'https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/downloads/{output.name}','size':len(data),'sha256':hashlib.sha256(data).hexdigest()}
- (output.parent/'standalone-latest.json').write_text(json.dumps(release,indent=2)+'\n')
- print(f'Verified Windows x64 GUI setup: {output}, {len(data):,} bytes; update channel written.')
+ (ROOT/'build/release-metadata.json').write_text(json.dumps(release,indent=2)+'\n')
+ print(f'Verified Windows x64 GUI setup: {output}, {len(data):,} bytes; candidate metadata written.')
 if __name__=='__main__':main()
