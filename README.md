@@ -1,11 +1,19 @@
 # Shiur Player
 
-A standalone Windows desktop app for listening to shiurim. It plays local audio folders, remembers your place, and includes bookmarks, a mini player, and offline speech enhancement.
+A standalone Windows desktop app for listening to shiurim. Play local audio, save your place in each recording, organize collections, and use offline speech enhancement.
 
-[Download Shiur Player 0.9.27 for Windows](https://github.com/dakulefsky/ShiurListener/releases/tag/standalone-v0.9.27)
+**[Download the Windows installer](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.27/shiur-player-setup-0.9.27.exe)** · [Release notes and portable ZIP](https://github.com/dakulefsky/ShiurListener/releases/tag/standalone-v0.9.27)
 
-- [Standalone app source](standalone/app/)
-- [Build and support documentation](standalone/README.md)
-- [Release notes](standalone/RELEASE-NOTES.md)
+New profiles open in Hebrew. To use English, open **הגדרות וגיבוי → שפה → English**, then reopen the app.
 
-This repository is the dedicated home for the desktop app. Published installers and the update feed for existing versions are hosted in [ShiurListener](https://github.com/dakulefsky/ShiurListener).
+## Project
+
+| Folder | Contents |
+| --- | --- |
+| [standalone/app](standalone/app/) | Desktop interface, playback engine, library, and offline speech enhancement |
+| [standalone/build](standalone/build/) | Windows installer and packaging |
+| [standalone/tests](standalone/tests/) | Library, playback, interface, and installer tests |
+
+[Build and support guide](standalone/README.md) · [Keyboard shortcuts](standalone/READ%20ME%20FIRST.txt)
+
+Development lives here. The existing installer and in-app update feed continue to use [ShiurListener](https://github.com/dakulefsky/ShiurListener), where the Otzaria plugin and Sidekick companion are documented.
