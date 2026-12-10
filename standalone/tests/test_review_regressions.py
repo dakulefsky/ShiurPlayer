@@ -87,12 +87,14 @@ class ReviewTests(unittest.TestCase):
   self.assertEqual(next(t['position'] for t in restored.library() if t['id']==self.player.active),42)
 
  def test_invalid_saved_profile_is_backed_up_before_recovery(self):
-  for index,change in enumerate([{'speed':'fast'},{'tracks':[]},{'queue':{}},{'volume':float('nan')}]):
+  backup_pattern='state.json.recovery-*.bak'
+  for change in [{'speed':'fast'},{'tracks':[]},{'queue':{}},{'volume':float('nan')}]:
    state={**self.player.saved,**change};self.player.file.write_text(json.dumps(state));before=self.player.file.read_bytes()
+   old_backups=set((self.root/'data').glob(backup_pattern))
    Player(None,self.root/'data',test_player.Audio())
-   backups=list((self.root/'data').glob('state.json.recovery-*.bak'))
-   self.assertTrue(backups, 'invalid state must be backed up before recovery')
-   self.assertEqual(backups[-1].read_bytes(),before)
+   added=set((self.root/'data').glob(backup_pattern))-old_backups
+   self.assertEqual(len(added),1,'recoveries must preserve each separate original')
+   self.assertEqual(added.pop().read_bytes(),before)
 
  def test_failed_load_does_not_replace_queue(self):
   original=list(self.player.saved['queue'])
