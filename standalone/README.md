@@ -2,7 +2,7 @@
 
 A local Windows x64 desktop player with a recording library, playback dock, and mini player. New profiles open in Hebrew. English is available in Settings. The complete portable ZIP includes Python, Tk, VLC and the optional offline speech-enhancement runtime/model; users install none separately. No Otzaria, pairing code, browser or cloud audio service.
 
-Close the old player and run [**shiur-player-setup-0.9.28.exe**](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.28/shiur-player-setup-0.9.28.exe) once. Setup installs per user under `%LOCALAPPDATA%\Programs\ShiurPlayer` and creates desktop/Start menu shortcuts, without elevation, PowerShell, browser UI or separate runtime installation. Open the installed shortcut on future days.
+Close the old player and run [**shiur-player-setup-0.9.29.exe**](https://github.com/dakulefsky/ShiurListener/releases/download/standalone-v0.9.29/shiur-player-setup-0.9.29.exe) once. Setup installs per user under `%LOCALAPPDATA%\Programs\ShiurPlayer` and creates desktop/Start menu shortcuts, without elevation, PowerShell, browser UI or separate runtime installation. Open the installed shortcut on future days.
 
 New audio files are detected automatically in the selected folder after copying finishes; use **Refresh** for an immediate manual rescan.
 
