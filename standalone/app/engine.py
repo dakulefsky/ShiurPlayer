@@ -74,7 +74,8 @@ class VLC:
         if getattr(self,'dll_directory',None):self.dll_directory.close();self.dll_directory=None
 
 class Player:
-    def __init__(self,root,data_dir,backend):
+    def __init__(self,root,data_dir,backend,*,commercial=False):
+        self.commercial=commercial
         self.root=pathlib.Path(root).resolve() if root else None;self.data_dir=pathlib.Path(data_dir);self.data_dir.mkdir(parents=True,exist_ok=True)
         self.file=self.data_dir/'state.json';self.lock=threading.RLock();self.scan_lock=threading.Lock();self.backend=backend;self.error='';self.pending=None;self.was_playing=False
         self.saved={'tracks':{},'currentId':None,'queue':[],'autoNext':False,'speed':1,'volume':1,'audioEnhancement':{'bass':0,'body':0,'clarity':0,'treble':0},'speechEnhancementEnabled':False,'speechEnhancementStrength':20,'skipSeconds':15,'folders':[],'language':DEFAULT_LANGUAGE}
@@ -257,7 +258,7 @@ class Player:
         if self.loop_track!=ident:self.clear_loop()
         try:
             source=self.paths[ident]
-            if self.saved.get('speechEnhancementEnabled'):
+            if not self.commercial and self.saved.get('speechEnhancementEnabled'):
                 enhanced=self.speech_cache_path(ident,allow_legacy=True)
                 if enhanced and enhanced.is_file():source=enhanced
             self.backend.load(source);self.active=ident
@@ -421,6 +422,8 @@ class Player:
             elif op=='speech_enhancement_enabled':
                 enabled=data.get('value')
                 if type(enabled) is not bool:raise ValueError('Choose whether enhanced audio should be used.')
+                if enabled and self.commercial:
+                    raise ValueError('Offline speech enhancement is unavailable in this edition.')
                 ident=self.saved.get('currentId')
                 current=self.snapshot() if ident else None
                 self.saved['speechEnhancementEnabled']=enabled
