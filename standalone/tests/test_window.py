@@ -37,6 +37,24 @@ class Tests(unittest.TestCase):
    if window:window.close()
    fixture.tearDown()
 
+ def test_commercial_edition_hides_speech_and_community_updates(self):
+  fixture=english_window_fixture();window=None
+  try:
+   fixture.player.commercial=True
+   window=PlayerWindow(fixture.player,fixture.library,lambda _:None)
+   self.assertFalse(hasattr(window,'update_button'))
+   window.audio_settings();window.root.update()
+   def captions(widget):
+    return [str(child.cget('text')) for child in widget.winfo_children()
+            if isinstance(child,window_module.SoftButton)] + [
+             text for child in widget.winfo_children() for text in captions(child)]
+   labels=captions(window.audio_controls['popup'])
+   self.assertIn('Speech clarity',labels)
+   self.assertNotIn('Enhance current shiur…',labels)
+  finally:
+   if window:window.close()
+   fixture.tearDown()
+
  def test_settings_and_audio_enhancement_dialogs_have_scrollable_content(self):
   fixture=english_window_fixture();window=None
   try:
