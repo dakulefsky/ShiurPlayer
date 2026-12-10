@@ -1,0 +1,8 @@
+SHIUR PLAYER — COMMERCIAL CANDIDATE
+
+Open a local recording folder to begin listening. Playback, bookmarks,
+collections, and the equalizer run on your computer.
+
+This edition omits the optional offline speech model and its processor.
+Use a newer installer from your distribution channel to update this edition.
+Your recordings and listening data are stored separately from the program.
