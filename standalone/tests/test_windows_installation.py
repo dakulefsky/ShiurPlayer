@@ -9,11 +9,17 @@ def run():
   raise RuntimeError('Run this installation test only in a disposable GitHub Windows runner.')
  version=os.environ.get('SHIUR_INSTALLER_VERSION','')
  if not re.fullmatch(r'\d+\.\d+\.\d+',version):raise ValueError('A candidate version is required')
- origin='https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/downloads/qa/'
- with urllib.request.urlopen(origin+f'shiur-player-setup-{version}.json?check={time.time_ns()}',timeout=30) as response:metadata=json.load(response)
- assert metadata['version']==version and re.fullmatch(r'[0-9a-f]{64}',metadata['sha256'])
- url=origin+f'shiur-player-setup-{version}.exe?sha256='+metadata['sha256']
- with urllib.request.urlopen(url,timeout=120) as response:payload=response.read()  # Installer is larger than 50 MiB; read the complete checksum-bound payload.
+ candidate=os.environ.get('SHIUR_INSTALLER_PATH')
+ if candidate:
+  payload=pathlib.Path(candidate).read_bytes()
+  metadata=json.loads((pathlib.Path(__file__).resolve().parents[1]/'build/release-metadata.json').read_text())
+ else:
+  origin='https://raw.githubusercontent.com/dakulefsky/ShiurListener/main/downloads/qa/'
+  with urllib.request.urlopen(origin+f'shiur-player-setup-{version}.json?check={time.time_ns()}',timeout=30) as response:metadata=json.load(response)
+  if not re.fullmatch(r'[0-9a-f]{64}',metadata['sha256']):raise ValueError('Invalid staged installer checksum.')
+  url=origin+f'shiur-player-setup-{version}.exe?sha256='+metadata['sha256']
+  with urllib.request.urlopen(url,timeout=120) as response:payload=response.read()
+ assert metadata['version']==version
  assert len(payload)==metadata['size'] and hashlib.sha256(payload).hexdigest()==metadata['sha256']
  from ctypes import wintypes as w
  user=ctypes.WinDLL('user32',use_last_error=True);kernel=ctypes.WinDLL('kernel32',use_last_error=True)
