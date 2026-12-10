@@ -1,0 +1,105 @@
+name: Build signed commercial candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    environment: commercial-signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PYTHONUTF8: '1'
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      SIGNING_ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+      SIGNING_ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+      SIGNING_PROFILE: ${{ vars.SIGNING_PROFILE }}
+      SIGNING_PUBLISHER: ${{ vars.SIGNING_PUBLISHER }}
+    steps:
+      - name: Require an approved signing configuration
+        shell: pwsh
+        run: |
+          foreach ($key in @('AZURE_CLIENT_ID','AZURE_TENANT_ID','AZURE_SUBSCRIPTION_ID','SIGNING_ENDPOINT','SIGNING_ACCOUNT','SIGNING_PROFILE','SIGNING_PUBLISHER')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($key))) {
+              throw "Commercial candidate blocked: configure $key in the commercial-signing environment."
+            }
+          }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - name: Build and verify the unsigned package
+        shell: pwsh
+        run: |
+          python standalone/tests/run_suite.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python standalone/build/release.py build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = python -c "import runpy; print(runpy.run_path('standalone/app/version.py')['APP_VERSION'])"
+          "SHIUR_INSTALLER_VERSION=$version" >> $env:GITHUB_ENV
+          "SHIUR_INSTALLER_PATH=$env:GITHUB_WORKSPACE/downloads/shiur-player-setup-$version.exe" >> $env:GITHUB_ENV
+      - name: Authenticate to the signing service
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the two app launchers
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\standalone\build\Shiur Player.exe
+            ${{ github.workspace }}\standalone\build\installer\installed-launcher.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Rebuild setup with the signed launchers
+        shell: pwsh
+        run: |
+          ./standalone/build/verify_signatures.ps1 -Publisher $env:SIGNING_PUBLISHER -Paths @('standalone/build/Shiur Player.exe','standalone/build/installer/installed-launcher.exe')
+          python standalone/build/commercial_bundle.py repack
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python standalone/build/build_installer.py --reuse-installed-launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Sign the final setup executable
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ env.SHIUR_INSTALLER_PATH }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify final signature, checksums and real installation
+        shell: pwsh
+        run: |
+          ./standalone/build/verify_signatures.ps1 -Publisher $env:SIGNING_PUBLISHER -Paths @($env:SHIUR_INSTALLER_PATH)
+          python standalone/build/commercial_bundle.py record-signed-setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python standalone/tests/test_windows_installation.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-windows-candidate
+          path: |
+            downloads/*.exe
+            standalone/shiur-player-windows-x64-*.zip
+            standalone/build/release-metadata.json
+            standalone/build/release-inventory.json
+          if-no-files-found: error
