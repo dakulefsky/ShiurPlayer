@@ -65,6 +65,15 @@ jobs:
       - name: Build unsigned Windows candidate
         if: runner.os == 'Windows'
         run: python standalone/build/release.py build
+      - name: Install and repair the Windows candidate
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = python -c "import runpy; print(runpy.run_path('standalone/app/version.py')['APP_VERSION'])"
+          $env:SHIUR_INSTALLER_VERSION = $version
+          $env:SHIUR_INSTALLER_PATH = Join-Path $env:GITHUB_WORKSPACE "downloads/shiur-player-setup-$version.exe"
+          python standalone/tests/test_windows_installation.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
