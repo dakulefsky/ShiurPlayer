@@ -72,6 +72,11 @@ def run():
    assert json.loads((app/'active.json').read_text())['version']==version
    package=app/'versions'/version
    assert (package/'runtime/python/pythonw.exe').is_file()
+   if os.environ.get('SHIUR_EXPECT_COMMERCIAL')=='1':
+    assert (package/'COMMERCIAL-EDITION.txt').is_file()
+    assert not (package/'runtime/speech').exists()
+    assert (package/'runtime/vlc/COPYING.LIB.txt').is_file()
+    assert not (package/'runtime/vlc/plugins/codec/libfaad_plugin.dll').exists()
    powershell="""$desktop=[Environment]::GetFolderPath('Desktop'); $shell=New-Object -ComObject Shell.Application; $item=$shell.NameSpace($desktop).ParseName('Shiur Player.lnk'); if (!$item) { throw 'Desktop shortcut is missing' }; $item.ExtendedProperty('System.AppUserModel.ID')"""
    result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',powershell],capture_output=True,text=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
    assert result.stdout.strip()=='ShiurPlayer.Standalone',repr(result.stdout)
