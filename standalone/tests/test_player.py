@@ -86,6 +86,20 @@ class Tests(unittest.TestCase):
   self.assertFalse(unused.exists())
   self.assertTrue(all(path.is_file() for path in self.player.paths.values()))
 
+ def test_commercial_edition_ignores_cached_speech_and_keeps_preference(self):
+  backend=Audio()
+  commercial=Player(self.audio,self.root/'commercial-data',backend,commercial=True)
+  ident=commercial.tracks[0]['id']
+  cache=commercial.speech_cache_path(ident);cache.parent.mkdir()
+  cache.write_bytes(b'previous edition cached copy')
+  commercial.saved['speechEnhancementEnabled']=True
+  commercial.load(ident,autoplay=False)
+  self.assertEqual(pathlib.Path(backend.path),commercial.paths[ident])
+  self.assertTrue(commercial.saved['speechEnhancementEnabled'])
+  self.assertTrue(cache.is_file())
+  with self.assertRaisesRegex(ValueError,'unavailable in this edition'):
+   commercial.command({'op':'speech_enhancement_enabled','value':True})
+
  def test_speech_suppression_strength_is_persisted_and_separates_cache(self):
   ident=self.player.tracks[0]['id'];balanced=self.player.speech_cache_path(ident)
   self.player.saved['speechEnhancementStrength']=50;self.player.persist()
