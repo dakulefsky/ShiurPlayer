@@ -4,6 +4,7 @@ import ctypes
 import math
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,22 @@ CACHE_VERSION = f"{MODEL_VERSION}-aligned"
 # Its streaming output trails the input by one hop (10 ms).
 _MODEL_HOP = 160
 _ORIGINAL_MIX = 0.10
+
+
+_CACHE_FILENAME = re.compile(
+    r"(?P<track>[0-9a-f]{24})-\d+-\d+-hush-v1\.0\.0(?:-aligned)?-s\d+\.wav"
+)
+
+
+def cache_files(data_dir):
+    """Yield only enhancer-owned regular files, without following links."""
+    directory = pathlib.Path(data_dir) / "speech-cache"
+    if directory.is_symlink() or not directory.is_dir():
+        return
+    for entry in directory.iterdir():
+        match = _CACHE_FILENAME.fullmatch(entry.name)
+        if match and not entry.is_symlink() and entry.is_file():
+            yield entry, match.group("track")
 
 
 class EnhancementCancelled(Exception):
