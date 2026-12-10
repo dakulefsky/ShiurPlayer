@@ -50,12 +50,17 @@ class FolderMonitor:
 
     def _run(self):
         previous = None
+        observed_root = None
         stable_count = 0
         while not self.stop_event.wait(self.interval):
             with self.player.lock:
                 root = self.player.root
+            if root != observed_root:
+                observed_root = root
+                previous = self._applied = None
+                stable_count = 0
             if root is None or not root.is_dir():
-                previous = None
+                previous = self._applied = None
                 stable_count = 0
                 continue
             current = self._snapshot(root)
@@ -68,11 +73,14 @@ class FolderMonitor:
                 stable_count = 0
             if stable_count < self.stable_polls:
                 continue
-            # Initial observation establishes a baseline without an unnecessary
-            # full library refresh. Only stable subsequent changes trigger a scan.
             if self._applied is None:
-                self._applied = current
-                continue
+                # Compare the first stable view with files already indexed by
+                # the startup scan. New files can arrive before our first poll.
+                with self.player.lock:
+                    indexed = {str(path) for path in self.player.paths.values()}
+                if current.keys() == indexed:
+                    self._applied = current
+                    continue
             if current == self._applied:
                 continue
             try:
