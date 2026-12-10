@@ -806,6 +806,20 @@ class PlayerWindow:
   self.label(body,'Space: play/pause  ·  Left / Right: skip\nCtrl+F: search  ·  Ctrl+O: folder  ·  Ctrl+B: bookmark\nCtrl+J: jump to time  ·  Ctrl+M: mini player\nIn the list: Ctrl+Q: add to queue\nCustomize global keys below; they also work in other apps.',10,MUTED,wraplength=560,justify='left').pack(anchor='w',fill='x',padx=24,pady=12)
   self.button(body,'Customize keyboard shortcuts…',lambda:(pop.destroy(),self.edit_shortcuts())).pack(anchor='w',padx=24,pady=(0,4))
   self.button(body,'Audio enhancements…',lambda:self.open_child_dialog(pop,self.audio_settings)).pack(anchor='w',padx=24,pady=(10,0))
+  storage=self.label(body,'',9,MUTED)
+  storage.pack(anchor='w',padx=24,pady=(12,4))
+  def show_storage():
+   size=f'{self.player.speech_cache_usage()/1048576:.1f}'
+   storage.configure(text=self.tr('Enhanced audio cache: {size} MiB',size=size))
+  def clear_storage():
+   if self.speech_job and self.speech_job.get('busy'):
+    self.notice(messagebox.showinfo,'Audio enhancements','Wait for speech enhancement to finish before clearing the cache.',parent=pop)
+    return
+   if self.notice(messagebox.askyesno,'Clear unused enhanced audio?','Cached copies can be created again. The active recording and original files are kept.',parent=pop):
+    try:self.player.clear_unused_speech_cache()
+    finally:show_storage()
+  self.button(body,'Clear unused enhanced audio…',clear_storage).pack(anchor='w',padx=24)
+  show_storage()
   self.label(body,'LISTENING BACKUP',9,MUTED).pack(anchor='w',padx=24,pady=(18,8))
   row=tk.Frame(body,bg=BG);row.pack(fill='x',padx=24)
   self.button(row,'Export backup…',self.export_backup).pack(side='left');self.button(row,'Restore backup…',self.restore_backup).pack(side='left',padx=8)
@@ -1126,20 +1140,27 @@ class PlayerWindow:
   self.library.explicit_sort=False;self.nav_signature=None;self.update_rows();self.volume.set(self.player.saved['volume'])
   self.notice(messagebox.showinfo,'Backup restored',self.tr('Your listening library has been restored.\n\nSafety copy: {path}',path=safety),parent=self.root)
  def update_rows(self):
-  with self.player.lock:tracks=self.library.tracks()
-  ids=[t['id'] for t in tracks];previous=list(self.tree.get_children());reorder=previous!=ids
-  for ident in self.tree.get_children():
-   if ident not in ids:self.tree.delete(ident);self.rows.pop(ident,None)
+  with self.player.lock:
+   tracks=self.library.tracks()
+   current=self.player.saved['currentId']
+  ids=[track['id'] for track in tracks]
+  visible=set(ids)
+  previous=list(self.tree.get_children())
+  reorder=previous!=ids
+  for ident in previous:
+   if ident not in visible:self.tree.delete(ident);self.rows.pop(ident,None)
   for index,track in enumerate(tracks):
-   position=track.get('position',0);resume=self.tr('Finished') if track.get('completed') else clock(position) if position else self.tr('New')
+   ident=track['id'];position=track.get('position',0)
+   resume=self.tr('Finished') if track.get('completed') else clock(position) if position else self.tr('New')
    values=(track['name'].rsplit('.',1)[0],resume,clock(track['duration']) if track.get('duration') else '-')
-   if not self.tree.exists(track['id']):self.tree.insert('',index,iid=track['id'],values=values)
-   elif self.rows.get(track['id'])!=values:self.tree.item(track['id'],values=values)
-   if reorder:self.tree.move(track['id'],'',index)
-   tags=(('current',) if track['id']==self.player.saved['currentId'] else ())+(('alternate',) if index%2 else ())
-   if tuple(self.root.tk.splitlist(self.tree.item(track['id'],'tags')))!=tags:self.tree.item(track['id'],tags=tags)
-   self.rows[track['id']]=values
-  if self.library.selected in ids and not self.tree.selection():self.tree.selection_set(self.library.selected)
+   tags=(('current',) if ident==current else ())+(('alternate',) if index%2 else ())
+   record=(values,tags)
+   if ident not in self.rows and not self.tree.exists(ident):
+    self.tree.insert('',index,iid=ident,values=values,tags=tags)
+   elif self.rows.get(ident)!=record:self.tree.item(ident,values=values,tags=tags)
+   if reorder:self.tree.move(ident,'',index)
+   self.rows[ident]=record
+  if self.library.selected in visible and not self.tree.selection():self.tree.selection_set(self.library.selected)
   self.select()
   for column,title in [('name','Recording'),('resume','Saved place'),('duration','Length')]:
    active=column==self.library.sort and (self.library.view!='continue' or self.library.explicit_sort)

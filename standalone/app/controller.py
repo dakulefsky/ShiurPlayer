@@ -31,7 +31,8 @@ class LibraryController:
  def tracks(self):
   with self.player.lock:
    values=self.player.library();folder=next((f for f in self.player.saved['folders'] if f['id']==self.view),None)
-   if folder:values=[t for t in values if t['id'] in folder['trackIds']]
+   if folder:
+    members=set(folder['trackIds']);values=[t for t in values if t['id'] in members]
    elif self.view=='continue':values=sorted([t for t in values if t.get('position',0)>0 and not t.get('completed',False)],key=lambda t:t.get('lastListenedAt',0),reverse=True)
    elif self.view=='favorites':values=[t for t in values if t.get('favorite',False)]
    elif self.view=='unplayed':values=[t for t in values if not t.get('position',0) and not t.get('completed',False)]

@@ -3,11 +3,17 @@ import argparse,hashlib,json,os,pathlib,runpy,shutil,struct,subprocess
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 VERSION=runpy.run_path(str(ROOT/'app/version.py'))['APP_VERSION']
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('--go',default='go');args=parser.parse_args()
+ parser=argparse.ArgumentParser()
+ parser.add_argument('--go',default='go')
+ parser.add_argument('--reuse-installed-launcher',action='store_true')
+ args=parser.parse_args()
  env={**os.environ,'GOOS':'windows','GOARCH':'amd64','CGO_ENABLED':'0','GO111MODULE':'off','GOTOOLCHAIN':'local'}
  directory=ROOT/'build/installer';shutil.copy2(ROOT/f'shiur-player-windows-x64-{VERSION}.zip',directory/'payload.zip')
  common=[args.go,'build','-trimpath']
- subprocess.run(common+['-ldflags=-s -w -H windowsgui','-o',str(directory/'installed-launcher.exe'),str(ROOT/'build/installed_launcher.go')],env=env,check=True)
+ if not args.reuse_installed_launcher:
+  subprocess.run(common+['-ldflags=-s -w -H windowsgui','-o',str(directory/'installed-launcher.exe'),str(ROOT/'build/installed_launcher.go')],env=env,check=True)
+ elif not (directory/'installed-launcher.exe').is_file():
+  raise FileNotFoundError('Build and sign the installed launcher first.')
  output=ROOT.parent/'downloads'/f'shiur-player-setup-{VERSION}.exe'
  output.parent.mkdir(parents=True,exist_ok=True)
  subprocess.run(common+[f'-ldflags=-s -w -H windowsgui -X main.releaseVersion={VERSION}','-o',str(output),'./standalone/build/installer'],cwd=ROOT.parent,env=env,check=True)

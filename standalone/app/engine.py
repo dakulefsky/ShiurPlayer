@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local shiur audio engine. No server, browser, plugin or pairing process."""
 from language import DEFAULT_LANGUAGE
-from speech_enhancement import CACHE_VERSION, MODEL_VERSION
+from speech_enhancement import CACHE_VERSION, MODEL_VERSION, cache_files
 import ctypes, ctypes.util, functools, json, math, os, pathlib, secrets, sys, threading, time
 EXTENSIONS={'.mp3','.m4a','.m4b','.wav','.ogg','.oga','.opus','.flac','.aac','.aiff','.aif','.wma'}
 
@@ -149,6 +149,27 @@ class Player:
             previous=cache/f'{prefix}-{MODEL_VERSION}-s{strength}.wav'
             if previous.is_file():return previous
         return current
+    def speech_cache_usage(self):
+        total=0
+        for path,_ in cache_files(self.data_dir):
+            try:total+=path.stat().st_size
+            except FileNotFoundError:continue
+        return total
+
+    @synchronized
+    def clear_unused_speech_cache(self):
+        """Keep every cached variant of the active recording while VLC holds it."""
+        removed=0
+        for path,ident in cache_files(self.data_dir):
+            if ident!=self.active:
+                try:
+                    size=path.stat().st_size
+                    path.unlink()
+                except FileNotFoundError:
+                    continue
+                removed+=size
+        return removed
+
     def scan(self,root=None):
         # Serialize manual and background scans without holding the playback lock
         # while traversing the filesystem.

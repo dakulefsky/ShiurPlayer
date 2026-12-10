@@ -9,3 +9,4 @@ standalone/build/release-metadata.json
 standalone/build/installer/*.zip
 standalone/build/installer/*.exe
 downloads/
+standalone/build/release-inventory.json
