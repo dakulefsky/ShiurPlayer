@@ -96,7 +96,11 @@ func setup() error {
 		return fmt.Errorf("Could not finish installation; the previous version remains selected: %w", err)
 	}
 	if !update {
-		notice("Shiur Player is installed.\n\nUse the Shiur Player desktop or Start menu shortcut. For future versions, choose Check for updates inside the app.", 0x40)
+		message := "Shiur Player is installed.\n\nUse the Shiur Player desktop or Start menu shortcut."
+		if _, err := os.Stat(filepath.Join(root, "versions", releaseVersion, "COMMERCIAL-EDITION.txt")); os.IsNotExist(err) {
+			message += " For future versions, choose Check for updates inside the app."
+		}
+		notice(message, 0x40)
 	}
 	command := exec.Command(stable)
 	command.Dir = root
