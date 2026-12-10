@@ -117,6 +117,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python standalone/tests/test_desktop_vlc.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Decode MP3 and AAC-LC/M4A with the reduced runtime
+        run: python standalone/tests/check_commercial_formats.py
       - name: Verify Windows setup and repair without the speech runtime
         shell: pwsh
         run: |
