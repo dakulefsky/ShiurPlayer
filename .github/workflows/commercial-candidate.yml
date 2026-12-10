@@ -14,6 +14,7 @@ jobs:
       id-token: write
     env:
       PYTHONUTF8: '1'
+      SHIUR_EXPECT_COMMERCIAL: '1'
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
@@ -45,7 +46,7 @@ jobs:
         run: |
           python standalone/tests/run_suite.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python standalone/build/release.py build
+          python standalone/build/release.py build --commercial
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = python -c "import runpy; print(runpy.run_path('standalone/app/version.py')['APP_VERSION'])"
           "SHIUR_INSTALLER_VERSION=$version" >> $env:GITHUB_ENV
