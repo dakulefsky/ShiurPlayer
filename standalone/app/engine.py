@@ -90,7 +90,7 @@ class Player:
                 # byte-for-byte recovery copy before attempting a conservative repair.
                 import datetime,shutil
                 stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-                backup=self.data_dir/f'state.json.recovery-{stamp}.bak'
+                backup=self.data_dir/f'state.json.recovery-{stamp}-{secrets.token_hex(6)}.bak'
                 try:
                     shutil.copy2(self.file,backup)
                 except OSError as backup_error:
