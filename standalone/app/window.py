@@ -426,7 +426,8 @@ class PlayerWindow:
   tk.Label(header,text=self.tr(TITLE),font=(FONT,11,'bold'),fg=INK,bg=PAPER).pack(side=leading)
   self.button(header,'Open audio folder…',self.choose_folder,True).pack(side=trailing,padx=(12,6) if self.rtl else (6,12))
   self.mini_button=self.button(header,'Mini player',lambda:self.command('floating_toggle'));self.mini_button.pack(side=trailing)
-  self.update_button=self.button(header,'Check for updates',self.check_updates);self.update_button.pack(side=trailing,padx=(0,6))
+  if not self.player.commercial:
+   self.update_button=self.button(header,'Check for updates',self.check_updates);self.update_button.pack(side=trailing,padx=(0,6))
   self.dock_card=RoundedCard(self.root,inset=10);self.dock_card.pack(side='bottom',fill='x',padx=12,pady=(0,10))
   self.dock=self.dock_card.body
   top=tk.Frame(self.root,bg=BG);top.pack(fill='both',expand=True,pady=(0,8))
@@ -528,7 +529,7 @@ class PlayerWindow:
   ModernPopupMenu(self.root,self.speed_button.winfo_rootx(),self.speed_button.winfo_rooty()-len(items)*(CONTROL_HEIGHT+2)-4,items,width=170)
 
  def check_updates(self):
-  if self.update_busy:return
+  if self.player.commercial or self.update_busy:return
   self.update_busy=True;self.set_options(self.update_button,text='Checking...',state='disabled')
   def work():
    try:self.requests.put(('update_checked',updater.check()))
@@ -863,12 +864,14 @@ class PlayerWindow:
    scale.configure(width=500);scale.pack(fill='x',padx=24,pady=(0,4));scales[name]=scale
   self.label(body,'Tip: start with Speech clarity. If the voice sounds thin or sharp, lower Speech presence or raise Voice body slightly.',10,MUTED,wraplength=540,justify='left').pack(anchor='w',padx=24,pady=(10,8))
   self.label(body,'The equalizer reshapes tone; it does not remove noise or separate competing voices.',9,MUTED,wraplength=540,justify='left').pack(anchor='w',padx=24,pady=(0,12))
-  self.label(body,'OFFLINE SPEECH ENHANCEMENT',9,MUTED).pack(anchor='w',padx=24,pady=(2,6))
-  self.label(body,'Create a cleaned copy using the local speech model. It can reduce background noise and some competing voices. Your original recording is never changed.',10,MUTED,wraplength=540,justify='left').pack(anchor='w',padx=24,pady=(0,8))
-  self.button(body,'Enhance current shiur…',lambda:self.open_child_dialog(pop,self.speech_enhancement_dialog)).pack(anchor='w',padx=24,pady=(0,10))
+  if not self.player.commercial:
+   self.label(body,'OFFLINE SPEECH ENHANCEMENT',9,MUTED).pack(anchor='w',padx=24,pady=(2,6))
+   self.label(body,'Create a cleaned copy using the local speech model. It can reduce background noise and some competing voices. Your original recording is never changed.',10,MUTED,wraplength=540,justify='left').pack(anchor='w',padx=24,pady=(0,8))
+   self.button(body,'Enhance current shiur…',lambda:self.open_child_dialog(pop,self.speech_enhancement_dialog)).pack(anchor='w',padx=24,pady=(0,10))
   self.button(body,'Done',pop.destroy,True).pack(anchor='e',padx=24,pady=(0,16))
   self.audio_controls={'popup':pop,'values':values,'scales':scales,'preset':set_preset,'apply':apply}
  def speech_enhancement_dialog(self):
+  if self.player.commercial:return
   if self.speech_job and self.speech_job.get('busy'):
    self.notice(messagebox.showinfo,'Speech enhancement','An enhancement is already running. Cancel or wait for it to finish.',parent=self.root);return
   ident=self.player.saved.get('currentId')
