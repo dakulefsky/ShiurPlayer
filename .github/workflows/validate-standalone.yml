@@ -83,3 +83,45 @@ jobs:
             standalone/shiur-player-windows-x64-*.zip
             standalone/build/release-metadata.json
           if-no-files-found: error
+  commercial-package:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      SHIUR_EXPECT_COMMERCIAL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - name: Build model-free candidate and verify its package exclusions
+        run: python standalone/build/release.py build --commercial
+      - name: Play recordings using the commercial candidate's VLC files
+        shell: pwsh
+        run: |
+          @'
+          import pathlib, zipfile
+          root = pathlib.Path("standalone")
+          package, = root.glob("shiur-player-windows-x64-*.zip")
+          with zipfile.ZipFile(package) as archive:
+              for entry in archive.infolist():
+                  if entry.filename.startswith("Shiur Player/runtime/vlc/") and not entry.is_dir():
+                      target = root / "app" / entry.filename.removeprefix("Shiur Player/")
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(entry))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python standalone/tests/test_desktop_vlc.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Windows setup and repair without the speech runtime
+        shell: pwsh
+        run: |
+          $version = python -c "import runpy; print(runpy.run_path('standalone/app/version.py')['APP_VERSION'])"
+          $env:SHIUR_INSTALLER_VERSION = $version
+          $env:SHIUR_INSTALLER_PATH = Join-Path $env:GITHUB_WORKSPACE "downloads/shiur-player-setup-$version.exe"
+          python standalone/tests/test_windows_installation.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
