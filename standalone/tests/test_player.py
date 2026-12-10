@@ -69,6 +69,23 @@ class Tests(unittest.TestCase):
   self.assertEqual(pathlib.Path(self.backend.path),cache)
   self.assertTrue(old.is_file())
 
+ def test_clear_unused_enhancement_cache_keeps_active_recording_and_originals(self):
+  active,other=[t['id'] for t in self.player.tracks[:2]]
+  current=self.player.speech_cache_path(active)
+  unused=self.player.speech_cache_path(other)
+  current.parent.mkdir()
+  current.write_bytes(b'active copy')
+  unused.write_bytes(b'unused copy')
+  unrelated=current.parent/'notes.wav';unrelated.write_bytes(b'user file')
+  self.player.load(active,autoplay=False)
+  total=current.stat().st_size+unused.stat().st_size
+  self.assertEqual(self.player.speech_cache_usage(),total)
+  self.assertEqual(self.player.clear_unused_speech_cache(),len(b'unused copy'))
+  self.assertTrue(current.is_file())
+  self.assertTrue(unrelated.is_file())
+  self.assertFalse(unused.exists())
+  self.assertTrue(all(path.is_file() for path in self.player.paths.values()))
+
  def test_speech_suppression_strength_is_persisted_and_separates_cache(self):
   ident=self.player.tracks[0]['id'];balanced=self.player.speech_cache_path(ident)
   self.player.saved['speechEnhancementStrength']=50;self.player.persist()
