@@ -72,7 +72,7 @@ def smoke_test_hush(assets,test_conversion=False,base_runtime=None):
 VLC_PLUGIN_URL='https://mirrors.ocf.berkeley.edu/videolan-ftp/vlc/3.0.24/win64/vlc-3.0.24-win64.zip'
 VLC_PLUGIN_SIZE=82765861
 VLC_PLUGIN_SHA256='fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323'
-def download_vlc_callback_assets():
+def download_vlc_callback_assets(base_runtime=None):
  with urllib.request.urlopen(VLC_PLUGIN_URL,timeout=180) as response:payload=response.read()
  with urllib.request.urlopen('https://downloads.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.zip.sha256',timeout=60) as response:
   checksum_text=response.read().decode('ascii','replace').lower()
@@ -90,9 +90,17 @@ def download_vlc_callback_assets():
   'runtime/vlc/plugins/access_output/libaccess_output_file_plugin.dll':'vlc-3.0.24/plugins/access_output/libaccess_output_file_plugin.dll',
   'runtime/vlc/plugins/codec/libaraw_plugin.dll':'vlc-3.0.24/plugins/codec/libaraw_plugin.dll',
  }
+ if base_runtime is not None:
+  prefix='Shiur Player/runtime/vlc/'
+  legacy_browser_plugins={'axvlc.dll','npvlc.dll'}
+  with zipfile.ZipFile(base_runtime) as base:
+   for member in base.namelist():
+    if member.startswith(prefix) and not member.endswith('/'):
+     name=member.removeprefix(prefix)
+     if name not in legacy_browser_plugins:files[f'runtime/vlc/{name}']=f'vlc-3.0.24/{name}'
  with zipfile.ZipFile(__import__('io').BytesIO(payload)) as archive:
   assets={target:archive.read(source) for target,source in files.items()}
- print('Verified official VLC 3.0.24 core, audio-memory, and offline-transcode plugins.',flush=True)
+ print('Verified official VLC 3.0.24 audio runtime files.',flush=True)
  return assets
 def build():
  if not re.fullmatch(r'\d+\.\d+\.\d+',VERSION):raise ValueError('Invalid version')
@@ -102,7 +110,7 @@ def build():
  urllib.request.urlretrieve(url,base)
  assert digest(base)==BASE_SHA256,'Prior runtime checksum mismatch'
  hush_assets=download_hush_assets()
- hush_assets.update(download_vlc_callback_assets())
+ hush_assets.update(download_vlc_callback_assets(base))
  smoke_test_hush(hush_assets,True,base)
  env={**os.environ,'GOOS':'windows','GOARCH':'amd64','CGO_ENABLED':'0','GO111MODULE':'off','GOTOOLCHAIN':'local'}
  subprocess.run(['go','build','-trimpath','-ldflags=-s -w -H windowsgui','-o',str(ROOT/'build/Shiur Player.exe'),str(ROOT/'build/launcher.go')],env=env,check=True)
@@ -115,8 +123,12 @@ def build():
   for name in old.namelist():
    if name in overrides:continue
    relative=name.removeprefix(prefix)
-   if relative.startswith('runtime/') or relative in ('THIRD-PARTY-NOTICES.txt','GO-LICENSE.txt','TK-RUNTIME-NOTICE.txt'):
+   if relative.startswith('runtime/vlc/'):
+    continue
+   if relative.startswith('runtime/') or relative in ('GO-LICENSE.txt','TK-RUNTIME-NOTICE.txt'):
     bundle.writestr(name,old.read(name));retained.append(name)
+  notices=old.read(prefix+'THIRD-PARTY-NOTICES.txt').decode('utf-8')
+  bundle.writestr(prefix+'THIRD-PARTY-NOTICES.txt',notices.replace('3.0.23','3.0.24'))
   for path in sorted((ROOT/'app').rglob('*')):
    if path.is_file() and '__pycache__' not in path.parts and path.relative_to(ROOT/'app').parts[0]!='runtime':
     bundle.write(path,prefix+path.relative_to(ROOT/'app').as_posix())
@@ -125,6 +137,7 @@ def build():
   bundle.write(ROOT/'THIRD-PARTY-SPEECH-NOTICE.txt',prefix+'THIRD-PARTY-SPEECH-NOTICE.txt')
   for name,data in hush_assets.items():bundle.writestr(prefix+name,data)
   info=json.loads(old.read(prefix+'BUILD-INFO.json'))
+  info['runtimeSources']['vlc-win64.zip']={'url':VLC_PLUGIN_URL,'sha256':VLC_PLUGIN_SHA256}
   info.update(version=VERSION,baseStandaloneVersion=BASE_VERSION,baseStandaloneSha256=BASE_SHA256,bundledVlcVersion='3.0.24',speechEnhancementRuntime='Hush / DeepFilterNet-SE v1.0.0',speechEnhancementValidation='Native Windows smoke and local audio conversion are tested in CI; real shiur listening quality has not been independently evaluated.')
   bundle.writestr(prefix+'BUILD-INFO.json',json.dumps(info,indent=2)+'\n')
  with zipfile.ZipFile(output) as bundle,zipfile.ZipFile(base) as old:
@@ -134,6 +147,9 @@ def build():
    if path.is_file() and '__pycache__' not in path.parts and path.relative_to(ROOT/'app').parts[0]!='runtime':
     assert bundle.read(prefix+path.relative_to(ROOT/'app').as_posix())==path.read_bytes()
   for name,data in hush_assets.items():assert bundle.read(prefix+name)==data
+  assert set(name for name in bundle.namelist() if name.startswith(prefix+'runtime/vlc/')) == {
+   prefix+name for name in hush_assets if name.startswith('runtime/vlc/')
+  }
   assert bundle.read(prefix+'THIRD-PARTY-SPEECH-NOTICE.txt')==(ROOT/'THIRD-PARTY-SPEECH-NOTICE.txt').read_bytes()
   for name in ('runtime/python/pythonw.exe','runtime/python/_tkinter.pyd','runtime/tcl/tk8.6/tk.tcl','runtime/vlc/libvlc.dll','runtime/speech/weya_nc.dll','runtime/speech/advanced_dfnet16k_model_best_onnx.tar.gz','runtime/speech/LICENSE','runtime/speech/DATASETS.md'):
    assert bundle.read(prefix+name)
