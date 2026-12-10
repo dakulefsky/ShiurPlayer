@@ -24,7 +24,8 @@ def main():
  backend=None;player=None;bar=None;keys=None;worker=None;monitor=None;stop=threading.Event()
  try:
   backend=VLC()
-  player=Player(args.folder,data,backend);controller=LibraryController(player)
+  commercial=pathlib.Path(__file__).with_name('COMMERCIAL-EDITION.txt').is_file()
+  player=Player(args.folder,data,backend,commercial=commercial);controller=LibraryController(player)
   monitor=FolderMonitor(player);monitor.start()
   player.saved.setdefault('floatingVisible',False)
   bar=FloatingBar(player);player.floating_bar=bar
