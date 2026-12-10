@@ -14,6 +14,7 @@ class FakePlayer:
         self.root = root
         self.lock = threading.RLock()
         self.scans = []
+        self.paths = {}
 
     def scan(self, root=None):
         self.scans.append(pathlib.Path(root) if root is not None else self.root)
@@ -49,10 +50,23 @@ class FolderMonitorTests(unittest.TestCase):
             player = FakePlayer(root)
             monitor = FolderMonitor(player, interval=1, stable_polls=2)
             before = {"one.mp3": (100, 1)}
+            player.paths = {"one": pathlib.Path("one.mp3")}
             after = {"one.mp3": (100, 1), "two.mp3": (200, 2)}
             snapshots = iter([before, before, before, before, after, after, after, after])
             monitor._snapshot = mock.Mock(side_effect=lambda _root: next(snapshots))
             monitor.stop_event = SequenceEvent([False] * 8 + [True])
+            monitor._run()
+            self.assertEqual(player.scans, [root])
+
+    def test_file_added_before_first_poll_is_indexed(self):
+        with __import__("tempfile").TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "existing.mp3").touch()
+            player = FakePlayer(root)
+            player.paths = {"existing": root / "existing.mp3"}
+            (root / "new.mp3").touch()
+            monitor = FolderMonitor(player, interval=1)
+            monitor.stop_event = SequenceEvent([False] * 3 + [True])
             monitor._run()
             self.assertEqual(player.scans, [root])
 
@@ -62,6 +76,7 @@ class FolderMonitorTests(unittest.TestCase):
             player = FakePlayer(root)
             monitor = FolderMonitor(player, interval=1, stable_polls=2)
             baseline = {"shiur.mp3": (100, 1)}
+            player.paths = {"shiur": pathlib.Path("shiur.mp3")}
             growing = {"shiur.mp3": (200, 2)}
             finished = {"shiur.mp3": (9000, 9)}
             # Establish the initial baseline, then simulate a copy growing in
@@ -84,6 +99,7 @@ class FolderMonitorTests(unittest.TestCase):
             first.mkdir()
             second.mkdir()
             player = FakePlayer(first)
+            player.paths = {"old": pathlib.Path("old.mp3")}
             monitor = FolderMonitor(player, interval=1, stable_polls=2)
             old_snapshot = {"old.mp3": (100, 1)}
             new_snapshot = {"new.mp3": (200, 2)}
@@ -95,6 +111,7 @@ class FolderMonitorTests(unittest.TestCase):
                     calls["first"] += 1
                     if calls["first"] == 7:
                         player.root = second
+                        player.paths = {"new": pathlib.Path("new.mp3")}
                         return {"old.mp3": (300, 3)}
                     return old_snapshot
                 return new_snapshot
