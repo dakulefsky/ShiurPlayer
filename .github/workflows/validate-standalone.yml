@@ -1,5 +1,10 @@
 name: Validate standalone player
 on:
+  workflow_call:
+    inputs:
+      source_ref:
+        type: string
+        required: true
   push:
   pull_request:
   workflow_dispatch:
@@ -16,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: dakulefsky/ShiurPlayer
+          ref: ${{ inputs.source_ref || github.sha }}
           sparse-checkout: |
             standalone
       - uses: actions/setup-python@v5

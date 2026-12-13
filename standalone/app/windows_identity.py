@@ -75,6 +75,8 @@ def acquire_instance():
         user.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
         user.SetForegroundWindow.argtypes = [ctypes.c_void_p]
         window = user.FindWindowW(None, 'Shiur Player')
+        if not window:
+            window = user.FindWindowW(None, 'Shiur Player — Your listening library')
         if window:
             user.ShowWindow(window, 9)
             user.SetForegroundWindow(window)

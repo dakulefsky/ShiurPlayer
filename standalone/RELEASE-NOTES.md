@@ -1,3 +1,7 @@
+# 0.9.30 — Suite integration candidate
+
+Adds fixed-target Suite switching, a silent no-launch installer mode for the combined offline installer, and second-instance focus fallback. Audio, profiles and the ShiurListener update channel are unchanged. Candidate only; not a public release.
+
 # Shiur Player 0.9.29
 
 - Detect recordings added just after opening the app.

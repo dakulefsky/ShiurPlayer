@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"syscall"
 	"unsafe"
 )
@@ -31,12 +30,26 @@ func notice(s string, flags uintptr) uintptr {
 }
 func main() {
 	if err := setup(); err != nil {
-		notice(err.Error(), 0x10)
+		quiet := false
+		for _, arg := range os.Args[1:] {
+			if arg == "--silent" {
+				quiet = true
+			}
+		}
+		if quiet {
+			fmt.Fprintln(os.Stderr, err)
+		} else {
+			notice(err.Error(), 0x10)
+		}
 		os.Exit(1)
 	}
 }
 func setup() error {
-	update := len(os.Args) == 3 && os.Args[1] == "--update"
+	options, optionErr := parseSetupArgs(os.Args[1:])
+	if optionErr != nil {
+		return optionErr
+	}
+	update := options.UpdatePID > 0
 	mutexName := wide("Local\\ShiurPlayerSetup")
 	mutex, _, err := kernel.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(mutexName)))
 	runtime.KeepAlive(mutexName)
@@ -48,10 +61,7 @@ func setup() error {
 		return fmt.Errorf("Another Shiur Player setup is running.")
 	}
 	if update {
-		pid, e := strconv.Atoi(os.Args[2])
-		if e != nil || pid <= 0 {
-			return fmt.Errorf("Invalid update process.")
-		}
+		pid := options.UpdatePID
 		process, _, _ := kernel.NewProc("OpenProcess").Call(0x00100000, 0, uintptr(pid))
 		if process != 0 {
 			result, _, _ := kernel.NewProc("WaitForSingleObject").Call(process, 60000)
@@ -60,7 +70,7 @@ func setup() error {
 				return fmt.Errorf("The player is still open. Close it and run this setup file again.")
 			}
 		}
-	} else if notice("Install Shiur Player for your Windows account?\n\nYour recordings and saved positions will be kept. No administrator access or separate runtime installation is needed.", 0x21) != 1 {
+	} else if !options.Silent && notice("Install Shiur Player for your Windows account?\n\nYour recordings and saved positions will be kept. No administrator access or separate runtime installation is needed.", 0x21) != 1 {
 		return nil
 	}
 	for _, caption := range []string{"Shiur Player", "Shiur Player — Your listening library"} {
@@ -95,8 +105,11 @@ func setup() error {
 	if err := activate(root, releaseVersion); err != nil {
 		return fmt.Errorf("Could not finish installation; the previous version remains selected: %w", err)
 	}
-	if !update {
+	if !update && !options.Silent {
 		notice("Shiur Player is installed.\n\nUse the Shiur Player desktop or Start menu shortcut. For future versions, choose Check for updates inside the app.", 0x40)
+	}
+	if options.NoLaunch {
+		return nil
 	}
 	command := exec.Command(stable)
 	command.Dir = root

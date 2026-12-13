@@ -87,10 +87,12 @@ class Player:
             except (ValueError,OSError) as original_error:
                 # Never overwrite a state file that this build cannot read. Keep a
                 # byte-for-byte recovery copy before attempting a conservative repair.
-                import datetime,shutil
+                import datetime,shutil,tempfile
                 stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-                backup=self.data_dir/f'state.json.recovery-{stamp}.bak'
                 try:
+                    descriptor,backup_name=tempfile.mkstemp(prefix=f'state.json.recovery-{stamp}-',suffix='.bak',dir=self.data_dir)
+                    os.close(descriptor)
+                    backup=pathlib.Path(backup_name)
                     shutil.copy2(self.file,backup)
                 except OSError as backup_error:
                     raise RuntimeError(f'Cannot read saved player state ({original_error}). The automatic backup failed ({backup_error}); your original state.json was not changed.') from original_error
