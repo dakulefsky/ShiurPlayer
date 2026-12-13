@@ -1,5 +1,5 @@
 """Local desktop library. UI work stays on the Tk thread; audio runs independently."""
-import queue,sys,threading,pathlib
+import os,queue,sys,threading,pathlib
 from rendering import rounded_png,icon_png
 from version import APP_VERSION
 import updater,profile_backup,hotkeys,speech_enhancement
@@ -374,6 +374,11 @@ class PlayerWindow:
   return translate(self.root.ui_language,text,**values)
  def notice(self,show,title,text,**kw):
   return show(self.tr(title),self.tr(text),**kw)
+ def open_suite_home(self):
+  try:
+   os.startfile('sefer-suite://home')
+  except Exception:
+   self.notice(messagebox.showerror,'Suite Home unavailable','Install Sefer Suite Home to use this shortcut.')
  def label(self,parent,text,size=10,color=INK,bg=None,**kw):
   background=bg or parent.cget('bg')
   kw.setdefault('anchor','e' if self.rtl else 'w')
@@ -425,6 +430,7 @@ class PlayerWindow:
   tk.Label(header,image=self.brand_small,bg=PAPER).pack(side=leading,padx=(8,12) if self.rtl else (12,8))
   tk.Label(header,text=self.tr(TITLE),font=(FONT,11,'bold'),fg=INK,bg=PAPER).pack(side=leading)
   self.button(header,'Open audio folder…',self.choose_folder,True).pack(side=trailing,padx=(12,6) if self.rtl else (6,12))
+  self.button(header,'Suite Home',self.open_suite_home).pack(side=trailing,padx=(0,6))
   self.mini_button=self.button(header,'Mini player',lambda:self.command('floating_toggle'));self.mini_button.pack(side=trailing)
   self.update_button=self.button(header,'Check for updates',self.check_updates);self.update_button.pack(side=trailing,padx=(0,6))
   self.dock_card=RoundedCard(self.root,inset=10);self.dock_card.pack(side='bottom',fill='x',padx=12,pady=(0,10))
