@@ -374,7 +374,10 @@ class Tests(unittest.TestCase):
  def test_batch_collections_sorting_and_saved_window_size(self):
   fixture=english_window_fixture();window=None
   try:
-   window=PlayerWindow(fixture.player,fixture.library,lambda _:None);wanted=[min(1120,window.root.winfo_screenwidth()-40),min(740,window.root.winfo_screenheight()-80)];window.root.geometry(f'{wanted[0]}x{wanted[1]}');window.root.update()
+   window=PlayerWindow(fixture.player,fixture.library,lambda _:None);window.root.update()
+   # Save a size that fits the usable desktop, excluding the Windows taskbar.
+   wanted=[min(1120,window.root.winfo_width()),min(740,window.root.winfo_height())]
+   window.root.geometry(f'{wanted[0]}x{wanted[1]}');window.root.update()
    ids=list(window.tree.get_children());window.select_all();window.root.update()
    self.assertEqual(window.selection_info.cget('text'),'2 selected')
    window.assign_collection('A series')
