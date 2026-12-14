@@ -20,12 +20,13 @@ class Tests(unittest.TestCase):
     fixture=test_player.Tests();fixture.setUp();window=None
     try:
      fixture.player.saved['language']=language
-     window=PlayerWindow(fixture.player,fixture.library,lambda _:None);window.root.update()
+     window=PlayerWindow(fixture.player,fixture.library,lambda _:None)
+     window.root.geometry(f'{window.minimum_size[0]}x{window.minimum_size[1]}');window.root.update()
      before=fixture.player.snapshot()
      with patch.object(window,'open_suite_home') as switch:
       for target in (None,'ktav','otzar-seforim'):
        button=window.suite_quick_buttons[target]
-       self.assertTrue(button.winfo_ismapped())
+       self.assertTrue(button.winfo_ismapped());self.assertGreater(button.winfo_width(),1)
        button.invoke()
       self.assertEqual(switch.call_args_list,[call(None),call('ktav'),call('otzar-seforim')])
      self.assertEqual(fixture.player.snapshot(),before)

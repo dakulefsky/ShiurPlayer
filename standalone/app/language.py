@@ -10,6 +10,8 @@ _HEBREW = {
     'Suite': 'חבילת הספרים',
     'Switch to Ktav': 'מעבר לכתב',
     'Switch to Otzar Seforim': 'מעבר לאוצר הספרים',
+    'Ktav': 'כתב',
+    'Otzar Seforim': 'אוצר הספרים',
     'Suite Home': 'דף הבית של החבילה',
     'Suite Home unavailable': 'דף הבית של החבילה אינו זמין',
     'Install Sefer Suite Home to use this shortcut.': 'יש להתקין את חבילת הספרים כדי להשתמש בקיצור זה.',
