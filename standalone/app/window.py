@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from controller import clock,natural_key
 from language import DEFAULT_LANGUAGE, translate
+from windows_identity import available_work_area
 from suite_theme import (
  ACCENT, ACCENT_HOVER, CONTROL_HEIGHT, DESK as BG, DISABLED, ERROR, HEADER_HEIGHT,
  INK, LINE, PANEL as PAPER, RADIUS, SCROLL_THUMB, SECONDARY as MUTED,
@@ -345,12 +346,14 @@ class PlayerWindow:
   self.root.title(TITLE);self.root.configure(bg=BG)
   import tkinter.font as tkfont
   if SUITE_FONT in tkfont.families(self.root):FONT=SUITE_FONT
-  screen_w,screen_h=self.root.winfo_screenwidth(),self.root.winfo_screenheight()
+  work_area=available_work_area()
+  screen_w,screen_h=(work_area[2]-work_area[0],work_area[3]-work_area[1]) if work_area else (self.root.winfo_screenwidth(),self.root.winfo_screenheight())
   self.minimum_size=(min(980,screen_w-40),min(640,screen_h-80))
   size=player.saved.get('windowSize',[1260,820])
   if not isinstance(size,list) or len(size)!=2 or not all(isinstance(n,int) for n in size):size=[1260,820]
   width=max(self.minimum_size[0],min(size[0],screen_w-40));height=max(self.minimum_size[1],min(size[1],screen_h-80))
-  self.root.geometry(f'{width}x{height}');self.root.minsize(*self.minimum_size)
+  location=f'+{work_area[0]+max(0,(screen_w-width-40)//2)}+{work_area[1]+max(0,(screen_h-height-80)//2)}' if work_area else ''
+  self.root.geometry(f'{width}x{height}'+location);self.root.minsize(*self.minimum_size)
   self.root.option_add('*Font',(FONT,10));self.root.option_add('*Foreground',INK)
   for key,value in [('*Background',BG),('*Entry.Background',PAPER),('*Entry.relief','flat'),('*Entry.highlightThickness',1),('*Entry.highlightBackground',LINE),('*Entry.highlightColor',ACCENT),('*Listbox.background',PAPER),('*Listbox.selectBackground',TINT),('*Listbox.selectForeground',INK),('*Button.Background',PAPER),('*Button.relief','flat'),('*Button.borderWidth',0),('*Button.padX',16),('*Button.padY',8)]:self.root.option_add(key,value)
   style=ttk.Style(self.root);style.theme_use('clam')

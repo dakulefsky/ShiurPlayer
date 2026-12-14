@@ -8,6 +8,17 @@ import windows_identity
 
 
 class Tests(unittest.TestCase):
+    def test_work_area_excludes_the_taskbar_and_keeps_screen_origin(self):
+        user=Mock()
+        def bounds(action,unused,pointer,flags):
+            self.assertEqual(action,0x0030)
+            pointer._obj.left=48;pointer._obj.top=0;pointer._obj.right=1280;pointer._obj.bottom=720
+            return 1
+        user.SystemParametersInfoW.side_effect=bounds
+        with patch.object(windows_identity.sys,'platform','win32'),patch.object(ctypes,'WinDLL',return_value=user,create=True):
+            self.assertEqual(windows_identity.available_work_area(),(48,0,1280,720))
+
+
     def test_assigns_stable_app_identity_before_gui(self):
         shell = Mock()
         shell.SetCurrentProcessExplicitAppUserModelID.return_value = 0
