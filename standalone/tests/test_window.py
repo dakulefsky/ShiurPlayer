@@ -1,5 +1,6 @@
 """Exercise the real desktop toolkit, including persistence across a new window."""
 import os,pathlib,sys,unittest
+from unittest.mock import patch,call
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'app'))
 import window as window_module
 from window import PlayerWindow
@@ -13,6 +14,26 @@ def english_window_fixture():
 
 @unittest.skipUnless(os.environ.get('DISPLAY') or sys.platform=='win32','Needs a desktop display')
 class Tests(unittest.TestCase):
+ def test_suite_targets_are_visible_one_click_buttons_in_both_languages(self):
+  for language in ('en','he'):
+   with self.subTest(language=language):
+    fixture=test_player.Tests();fixture.setUp();window=None
+    try:
+     fixture.player.saved['language']=language
+     window=PlayerWindow(fixture.player,fixture.library,lambda _:None)
+     window.root.geometry(f'{window.minimum_size[0]}x{window.minimum_size[1]}');window.root.update()
+     before=fixture.player.snapshot()
+     with patch.object(window,'open_suite_home') as switch:
+      for target in (None,'ktav','otzar-seforim'):
+       button=window.suite_quick_buttons[target]
+       self.assertTrue(button.winfo_ismapped());self.assertGreater(button.winfo_width(),1)
+       button.invoke()
+      self.assertEqual(switch.call_args_list,[call(None),call('ktav'),call('otzar-seforim')])
+     self.assertEqual(fixture.player.snapshot(),before)
+    finally:
+     if window:window.close()
+     fixture.tearDown()
+
  def test_hebrew_is_default_and_language_choice_persists(self):
   fixture=test_player.Tests();fixture.setUp();window=None
   try:
@@ -353,7 +374,10 @@ class Tests(unittest.TestCase):
  def test_batch_collections_sorting_and_saved_window_size(self):
   fixture=english_window_fixture();window=None
   try:
-   window=PlayerWindow(fixture.player,fixture.library,lambda _:None);wanted=[min(1120,window.root.winfo_screenwidth()-40),min(740,window.root.winfo_screenheight()-80)];window.root.geometry(f'{wanted[0]}x{wanted[1]}');window.root.update()
+   window=PlayerWindow(fixture.player,fixture.library,lambda _:None);window.root.update()
+   # Save a size that fits the usable desktop, excluding the Windows taskbar.
+   wanted=[min(1120,window.root.winfo_width()),min(740,window.root.winfo_height())]
+   window.root.geometry(f'{wanted[0]}x{wanted[1]}');window.root.update()
    ids=list(window.tree.get_children());window.select_all();window.root.update()
    self.assertEqual(window.selection_info.cget('text'),'2 selected')
    window.assign_collection('A series')

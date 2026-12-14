@@ -1,5 +1,5 @@
 """Local desktop library. UI work stays on the Tk thread; audio runs independently."""
-import queue,sys,threading,pathlib
+import os,queue,sys,threading,pathlib
 from rendering import rounded_png,icon_png
 from version import APP_VERSION
 import updater,profile_backup,hotkeys,speech_enhancement
@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from controller import clock,natural_key
 from language import DEFAULT_LANGUAGE, translate
+from windows_identity import available_work_area
 from suite_theme import (
  ACCENT, ACCENT_HOVER, CONTROL_HEIGHT, DESK as BG, DISABLED, ERROR, HEADER_HEIGHT,
  INK, LINE, PANEL as PAPER, RADIUS, SCROLL_THUMB, SECONDARY as MUTED,
@@ -345,12 +346,14 @@ class PlayerWindow:
   self.root.title(TITLE);self.root.configure(bg=BG)
   import tkinter.font as tkfont
   if SUITE_FONT in tkfont.families(self.root):FONT=SUITE_FONT
-  screen_w,screen_h=self.root.winfo_screenwidth(),self.root.winfo_screenheight()
+  work_area=available_work_area()
+  screen_w,screen_h=(work_area[2]-work_area[0],work_area[3]-work_area[1]) if work_area else (self.root.winfo_screenwidth(),self.root.winfo_screenheight())
   self.minimum_size=(min(980,screen_w-40),min(640,screen_h-80))
   size=player.saved.get('windowSize',[1260,820])
   if not isinstance(size,list) or len(size)!=2 or not all(isinstance(n,int) for n in size):size=[1260,820]
   width=max(self.minimum_size[0],min(size[0],screen_w-40));height=max(self.minimum_size[1],min(size[1],screen_h-80))
-  self.root.geometry(f'{width}x{height}');self.root.minsize(*self.minimum_size)
+  location=f'+{work_area[0]+max(0,(screen_w-width-40)//2)}+{work_area[1]+max(0,(screen_h-height-80)//2)}' if work_area else ''
+  self.root.geometry(f'{width}x{height}'+location);self.root.minsize(*self.minimum_size)
   self.root.option_add('*Font',(FONT,10));self.root.option_add('*Foreground',INK)
   for key,value in [('*Background',BG),('*Entry.Background',PAPER),('*Entry.relief','flat'),('*Entry.highlightThickness',1),('*Entry.highlightBackground',LINE),('*Entry.highlightColor',ACCENT),('*Listbox.background',PAPER),('*Listbox.selectBackground',TINT),('*Listbox.selectForeground',INK),('*Button.Background',PAPER),('*Button.relief','flat'),('*Button.borderWidth',0),('*Button.padX',16),('*Button.padY',8)]:self.root.option_add(key,value)
   style=ttk.Style(self.root);style.theme_use('clam')
@@ -374,6 +377,15 @@ class PlayerWindow:
   return translate(self.root.ui_language,text,**values)
  def notice(self,show,title,text,**kw):
   return show(self.tr(title),self.tr(text),**kw)
+ def open_suite_home(self,target=None):
+  if target not in (None,'ktav','otzar-seforim'):raise ValueError('Unknown Suite application')
+  try:
+   os.startfile('sefer-suite://home' if target is None else 'sefer-suite://launch?app='+target)
+  except Exception:
+   self.notice(messagebox.showerror,'Suite Home unavailable','Install Sefer Suite Home to use this shortcut.')
+ def suite_menu(self):
+  items=[(self.tr('Suite Home'),lambda:self.open_suite_home()),(self.tr('Switch to Ktav'),lambda:self.open_suite_home('ktav')),(self.tr('Switch to Otzar Seforim'),lambda:self.open_suite_home('otzar-seforim'))]
+  ModernPopupMenu(self.root,self.root.winfo_pointerx(),self.root.winfo_pointery(),items,width=250)
  def label(self,parent,text,size=10,color=INK,bg=None,**kw):
   background=bg or parent.cget('bg')
   kw.setdefault('anchor','e' if self.rtl else 'w')
@@ -427,6 +439,12 @@ class PlayerWindow:
   self.button(header,'Open audio folder…',self.choose_folder,True).pack(side=trailing,padx=(12,6) if self.rtl else (6,12))
   self.mini_button=self.button(header,'Mini player',lambda:self.command('floating_toggle'));self.mini_button.pack(side=trailing)
   self.update_button=self.button(header,'Check for updates',self.check_updates);self.update_button.pack(side=trailing,padx=(0,6))
+  quick_switch=tk.Frame(header,bg=PAPER)
+  quick_switch.pack(side=leading,padx=8)
+  self.suite_quick_buttons={}
+  for target,label in [(None,'Suite Home'),('ktav','Ktav'),('otzar-seforim','Otzar Seforim')]:
+   button=self.button(quick_switch,label,lambda target=target:self.open_suite_home(target))
+   button.pack(side=leading,padx=2);self.suite_quick_buttons[target]=button
   self.dock_card=RoundedCard(self.root,inset=10);self.dock_card.pack(side='bottom',fill='x',padx=12,pady=(0,10))
   self.dock=self.dock_card.body
   top=tk.Frame(self.root,bg=BG);top.pack(fill='both',expand=True,pady=(0,8))

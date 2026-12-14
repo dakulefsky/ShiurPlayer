@@ -8,6 +8,17 @@ import windows_identity
 
 
 class Tests(unittest.TestCase):
+    def test_work_area_excludes_the_taskbar_and_keeps_screen_origin(self):
+        user=Mock()
+        def bounds(action,unused,pointer,flags):
+            self.assertEqual(action,0x0030)
+            pointer._obj.left=48;pointer._obj.top=0;pointer._obj.right=1280;pointer._obj.bottom=720
+            return 1
+        user.SystemParametersInfoW.side_effect=bounds
+        with patch.object(windows_identity.sys,'platform','win32'),patch.object(ctypes,'WinDLL',return_value=user,create=True):
+            self.assertEqual(windows_identity.available_work_area(),(48,0,1280,720))
+
+
     def test_assigns_stable_app_identity_before_gui(self):
         shell = Mock()
         shell.SetCurrentProcessExplicitAppUserModelID.return_value = 0
@@ -54,11 +65,19 @@ class Tests(unittest.TestCase):
 
     def test_second_launch_focuses_existing_window_without_a_second_profile(self):
         kernel=Mock();kernel.CreateMutexW.return_value=123
-        user=Mock();user.FindWindowW.return_value=456
+        user=Mock();user.FindWindowW.return_value=456;user.IsIconic.return_value=1
         with patch.object(ctypes,'WinDLL',side_effect=lambda name,**kw:kernel if name=='kernel32' else user,create=True),patch.object(ctypes,'set_last_error',create=True),patch.object(ctypes,'get_last_error',return_value=183,create=True):
             self.assertIsNone(windows_identity.acquire_instance())
         kernel.CloseHandle.assert_called_once_with(123)
         user.ShowWindow.assert_called_once_with(456,9)
+
+    def test_second_launch_keeps_a_running_maximized_window_maximized(self):
+        kernel=Mock();kernel.CreateMutexW.return_value=123
+        user=Mock();user.FindWindowW.return_value=456;user.IsIconic.return_value=0
+        with patch.object(ctypes,'WinDLL',side_effect=lambda name,**kw:kernel if name=='kernel32' else user,create=True),patch.object(ctypes,'set_last_error',create=True),patch.object(ctypes,'get_last_error',return_value=183,create=True):
+            self.assertIsNone(windows_identity.acquire_instance())
+        user.ShowWindow.assert_not_called()
+        user.SetForegroundWindow.assert_called_once_with(456)
 
     def test_failed_audio_startup_releases_instance_handle(self):
         import main

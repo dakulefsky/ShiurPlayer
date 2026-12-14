@@ -26,7 +26,9 @@ func main() {
 		existing, _, _ := user.NewProc("FindWindowW").Call(0, uintptr(unsafe.Pointer(className)))
 		runtime.KeepAlive(className)
 		if existing != 0 {
-			user.NewProc("ShowWindow").Call(existing, 9)
+			if minimized, _, _ := user.NewProc("IsIconic").Call(existing); minimized != 0 {
+				user.NewProc("ShowWindow").Call(existing, 9)
+			}
 			user.NewProc("SetForegroundWindow").Call(existing)
 			return
 		}
@@ -46,7 +48,7 @@ func main() {
 	args := append([]string{"-I", "-u", script}, os.Args[1:]...)
 	command := exec.Command(python, args...)
 	command.Dir = directory
-	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: false, CreationFlags: 0x08000000}
 	if err := command.Run(); err != nil {
 		fail("The player could not start. Keep the complete extracted folder together.\n" + err.Error())
 	}

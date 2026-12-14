@@ -88,11 +88,14 @@ class ReviewTests(unittest.TestCase):
 
  def test_invalid_saved_profile_is_backed_up_before_recovery(self):
   for index,change in enumerate([{'speed':'fast'},{'tracks':[]},{'queue':{}},{'volume':float('nan')}]):
+   previous=set((self.root/'data').glob('state.json.recovery-*.bak'))
    state={**self.player.saved,**change};self.player.file.write_text(json.dumps(state));before=self.player.file.read_bytes()
-   Player(None,self.root/'data',test_player.Audio())
-   backups=list((self.root/'data').glob('state.json.recovery-*.bak'))
-   self.assertTrue(backups, 'invalid state must be backed up before recovery')
-   self.assertEqual(backups[-1].read_bytes(),before)
+   with patch('datetime.datetime') as clock:
+    clock.now.return_value.strftime.return_value='fixed-same-second'
+    Player(None,self.root/'data',test_player.Audio())
+   new=set((self.root/'data').glob('state.json.recovery-*.bak'))-previous
+   self.assertEqual(len(new),1,'every recovery must preserve its own original, even within the same second')
+   self.assertEqual(next(iter(new)).read_bytes(),before)
 
  def test_failed_load_does_not_replace_queue(self):
   original=list(self.player.saved['queue'])

@@ -5,6 +5,27 @@ import sys
 APP_ID = 'ShiurPlayer.Standalone'
 
 
+def available_work_area():
+    """Return the primary monitor's usable rectangle, excluding the taskbar."""
+    if sys.platform != 'win32':
+        return None
+    class Rectangle(ctypes.Structure):
+        _fields_ = [('left',ctypes.c_long),('top',ctypes.c_long),('right',ctypes.c_long),('bottom',ctypes.c_long)]
+    try:
+        user=ctypes.WinDLL('user32',use_last_error=True)
+        get_area=user.SystemParametersInfoW
+        get_area.argtypes=[ctypes.c_uint,ctypes.c_uint,ctypes.c_void_p,ctypes.c_uint]
+        get_area.restype=ctypes.c_int
+        bounds=Rectangle()
+        if not get_area(0x0030,0,ctypes.byref(bounds),0):
+            return None
+        if bounds.right<=bounds.left or bounds.bottom<=bounds.top:
+            return None
+        return bounds.left,bounds.top,bounds.right,bounds.bottom
+    except (AttributeError,OSError):
+        return None
+
+
 def configure_taskbar():
     """Call before creating any windows; match the installer shortcut's AppID."""
     if sys.platform != 'win32':
@@ -72,11 +93,16 @@ def acquire_instance():
         user = ctypes.WinDLL('user32', use_last_error=True)
         user.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
         user.FindWindowW.restype = ctypes.c_void_p
+        user.IsIconic.argtypes = [ctypes.c_void_p]
+        user.IsIconic.restype = ctypes.c_int
         user.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
         user.SetForegroundWindow.argtypes = [ctypes.c_void_p]
         window = user.FindWindowW(None, 'Shiur Player')
+        if not window:
+            window = user.FindWindowW(None, 'Shiur Player — Your listening library')
         if window:
-            user.ShowWindow(window, 9)
+            if user.IsIconic(window):
+                user.ShowWindow(window, 9)
             user.SetForegroundWindow(window)
         return None
     return InstanceHandle(kernel, handle)

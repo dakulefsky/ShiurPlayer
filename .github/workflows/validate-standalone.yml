@@ -1,5 +1,10 @@
 name: Validate standalone player
 on:
+  workflow_call:
+    inputs:
+      source_ref:
+        type: string
+        required: true
   push:
   pull_request:
   workflow_dispatch:
@@ -16,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: dakulefsky/ShiurPlayer
+          ref: ${{ inputs.source_ref || github.sha }}
           sparse-checkout: |
             standalone
       - uses: actions/setup-python@v5
@@ -74,12 +81,19 @@ jobs:
           $env:SHIUR_INSTALLER_PATH = Join-Path $env:GITHUB_WORKSPACE "downloads/shiur-player-setup-$version.exe"
           python standalone/tests/test_windows_installation.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Archive exact corresponding player source
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = python -c "import runpy; print(runpy.run_path('standalone/app/version.py')['APP_VERSION'])"
+          git archive --format=zip --output=downloads/shiur-player-standalone-source-$version.zip HEAD standalone docs README.md
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
           name: windows-candidate
           path: |
             downloads/*.exe
+            downloads/*-source-*.zip
             standalone/shiur-player-windows-x64-*.zip
             standalone/build/release-metadata.json
           if-no-files-found: error

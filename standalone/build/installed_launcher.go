@@ -31,7 +31,7 @@ func main() {
 	executable := filepath.Join(root, "versions", active.Version, "Shiur Player.exe")
 	command := exec.Command(executable, os.Args[1:]...)
 	command.Dir = filepath.Dir(executable)
-	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: false, CreationFlags: 0x08000000}
 	if err := command.Run(); err != nil {
 		message("Shiur Player could not start. Run its setup file again.\n" + err.Error())
 	}
