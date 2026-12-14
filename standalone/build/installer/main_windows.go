@@ -113,7 +113,7 @@ func setup() error {
 	}
 	command := exec.Command(stable)
 	command.Dir = root
-	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: false, CreationFlags: 0x08000000}
 	return command.Start()
 }
 

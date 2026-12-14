@@ -54,11 +54,19 @@ class Tests(unittest.TestCase):
 
     def test_second_launch_focuses_existing_window_without_a_second_profile(self):
         kernel=Mock();kernel.CreateMutexW.return_value=123
-        user=Mock();user.FindWindowW.return_value=456
+        user=Mock();user.FindWindowW.return_value=456;user.IsIconic.return_value=1
         with patch.object(ctypes,'WinDLL',side_effect=lambda name,**kw:kernel if name=='kernel32' else user,create=True),patch.object(ctypes,'set_last_error',create=True),patch.object(ctypes,'get_last_error',return_value=183,create=True):
             self.assertIsNone(windows_identity.acquire_instance())
         kernel.CloseHandle.assert_called_once_with(123)
         user.ShowWindow.assert_called_once_with(456,9)
+
+    def test_second_launch_keeps_a_running_maximized_window_maximized(self):
+        kernel=Mock();kernel.CreateMutexW.return_value=123
+        user=Mock();user.FindWindowW.return_value=456;user.IsIconic.return_value=0
+        with patch.object(ctypes,'WinDLL',side_effect=lambda name,**kw:kernel if name=='kernel32' else user,create=True),patch.object(ctypes,'set_last_error',create=True),patch.object(ctypes,'get_last_error',return_value=183,create=True):
+            self.assertIsNone(windows_identity.acquire_instance())
+        user.ShowWindow.assert_not_called()
+        user.SetForegroundWindow.assert_called_once_with(456)
 
     def test_failed_audio_startup_releases_instance_handle(self):
         import main

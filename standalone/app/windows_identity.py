@@ -72,13 +72,16 @@ def acquire_instance():
         user = ctypes.WinDLL('user32', use_last_error=True)
         user.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
         user.FindWindowW.restype = ctypes.c_void_p
+        user.IsIconic.argtypes = [ctypes.c_void_p]
+        user.IsIconic.restype = ctypes.c_int
         user.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
         user.SetForegroundWindow.argtypes = [ctypes.c_void_p]
         window = user.FindWindowW(None, 'Shiur Player')
         if not window:
             window = user.FindWindowW(None, 'Shiur Player — Your listening library')
         if window:
-            user.ShowWindow(window, 9)
+            if user.IsIconic(window):
+                user.ShowWindow(window, 9)
             user.SetForegroundWindow(window)
         return None
     return InstanceHandle(kernel, handle)
