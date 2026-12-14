@@ -437,6 +437,15 @@ class PlayerWindow:
   self.button(header,'Suite',self.suite_menu).pack(side=trailing,padx=(0,6))
   self.mini_button=self.button(header,'Mini player',lambda:self.command('floating_toggle'));self.mini_button.pack(side=trailing)
   self.update_button=self.button(header,'Check for updates',self.check_updates);self.update_button.pack(side=trailing,padx=(0,6))
+  quick_switch=tk.Frame(self.root,bg=SUBTLE,height=34)
+  quick_switch.pack(fill='x');quick_switch.pack_propagate(False)
+  self.suite_quick_buttons={}
+  for target,label in [(None,'Sefer Suite'),('current','ShiurPlayer'),('ktav','כתב · Ktav'),('otzar-seforim','אוצר הספרים · Otzar')]:
+   if target=='current':
+    tk.Label(quick_switch,text=label,font=(FONT,9,'bold'),fg=ACCENT,bg=TINT,padx=8,pady=4).pack(side=leading,padx=4)
+   else:
+    button=self.button(quick_switch,label,lambda target=target:self.open_suite_home(target))
+    button.pack(side=leading,padx=(8,2),pady=2);self.suite_quick_buttons[target]=button
   self.dock_card=RoundedCard(self.root,inset=10);self.dock_card.pack(side='bottom',fill='x',padx=12,pady=(0,10))
   self.dock=self.dock_card.body
   top=tk.Frame(self.root,bg=BG);top.pack(fill='both',expand=True,pady=(0,8))
